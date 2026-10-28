@@ -13,9 +13,9 @@ import { ORYX_SDK_VERSION } from "./oryx-sdk.js"
 const sha256 = (file: string) => createHash("sha256").update(readFileSync(path.join(import.meta.dirname, file))).digest("hex")
 
 describe("the vendored ORYX SDK", () => {
-  it("is oryx-games/shared/oryx-sdk.js 1.1.1, byte for byte, with its types", () => {
-    expect(ORYX_SDK_VERSION).toBe("1.1.1")
-    expect(sha256("oryx-sdk.js")).toBe("49d079fddd5e53f7f7380f48c9bbd838fe77da166dc6855dba57de9147130b9a")
-    expect(sha256("oryx-sdk.d.ts")).toBe("5f88da06595e3ed9094c6c4e000e54d935ec8b43b5886c71767f1a10fd6ea54e")
+  it("is oryx-games/shared/oryx-sdk.js 1.2.0, byte for byte, with its types", () => {
+    expect(ORYX_SDK_VERSION).toBe("1.2.0")
+    expect(sha256("oryx-sdk.js")).toBe("7f9988659123bcfa7b987a9361976736b8fa4059a4867ec5b4ab6399192fb404")
+    expect(sha256("oryx-sdk.d.ts")).toBe("39139fbfab9150d86df2efb0358f9b1a03af5d40535872ad3d295e0eb137a9cf")
   })
 })

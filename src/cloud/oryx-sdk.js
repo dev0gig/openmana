@@ -1,4 +1,4 @@
-/* oryx-sdk.js · v1.1.1 · master copy: oryx-games/shared/oryx-sdk.js
+/* oryx-sdk.js · v1.2.0 · master copy: oryx-games/shared/oryx-sdk.js
  *
  * Connects a game to the player's ORYX account and keeps its saves in the ORYX cloud (Supabase),
  * next to the game's own local storage. Local stays the source of truth: the cloud is an addition,
@@ -36,9 +36,15 @@
  * when it already knows the cloud's CORS answer for it (kept 1 h), which an earlier report provides.
  * Only active on the game's real address (redirectUri's origin): locally, in tests and previews it stays
  * 'inactive' and does nothing.
+ * Calls in the player's name (1.2.0), for apps that need more than saves (Zenshin: its own UIDs and the
+ * Enka showcase): oryx.rpc(name, args) calls a database function, oryx.invoke(name, { query }) an Edge
+ * Function of the same project, both with the player's token (refreshed once on 401, like every call here).
+ * They take names, never paths or addresses, so the token only goes to this project; they never throw,
+ * never hand out the token and log nothing. countPlaytime: false keeps the play-time count off (an app,
+ * not a game). Games that use neither behave exactly as with 1.1.1.
  */
 
-export const ORYX_SDK_VERSION = '1.1.1'
+export const ORYX_SDK_VERSION = '1.2.0'
 
 const TEXT = {
   de: {
@@ -202,6 +208,7 @@ export function createOryx(options = {}) {
   const maxWaitMs = options.maxWaitMs ?? 60_000
   const requestTimeoutMs = options.requestTimeoutMs ?? 8_000
   const retryFirstMs = options.retryFirstMs ?? RETRY_FIRST_MS
+  const countPlaytime = options.countPlaytime !== false
   const active = Boolean(gameId && supabaseUrl && publishableKey && redirectUri) && options.enabled !== false
     && sameOrigin(env.location?.href, redirectUri)
 
@@ -340,7 +347,9 @@ export function createOryx(options = {}) {
   }
 
   // REST/RPC as the connected player. On 401 the token is refreshed once. Never throws.
-  async function authorized(path, init = {}) {
+  // foreignStatus (1.2.0): the answer comes from an Edge Function, whose own 5xx/429 or slowness (e.g. the
+  // service behind it) says nothing about the cloud; only a failed connection still counts as offline.
+  async function authorized(path, init = {}, { foreignStatus = false } = {}) {
     let token = await validToken()
     if (!token) return { ok: false, status: 401, json: null, message: null }
     let result = await request(path, { ...init, token })
@@ -351,7 +360,7 @@ export function createOryx(options = {}) {
     }
     // A timeout means slow, not offline: only a failed connection counts as offline.
     if (result.offline && !result.timeout) setStatus('offline')
-    else if (result.offline || result.status >= 500 || result.status === 429) setStatus('error')
+    else if (!foreignStatus && (result.offline || result.status >= 500 || result.status === 429)) setStatus('error')
     else if (result.status > 0 && ['offline', 'error'].includes(status) && tokens()) setStatus('connected')
     return result
   }
@@ -366,6 +375,52 @@ export function createOryx(options = {}) {
     const code = result.json?.error || (result.ok ? 'error' : 'rejected')
     const detail = result.ok ? null : `HTTP ${result.status}${result.message ? ': ' + result.message : ''}`
     return { kind: 'refused', code: String(code).slice(0, 40), detail }
+  }
+
+  // ---- calls in the player's name (1.2.0) --------------------------------------------------------------
+
+  // Names only: the token goes to this project's /rest/v1/rpc/<name> or /functions/v1/<name>, nowhere else.
+  const RPC_NAME = /^[a-z_][a-z0-9_]{0,62}$/
+  const FUNCTION_NAME = /^[a-z0-9][a-z0-9_-]{0,62}$/
+
+  // What the app gets: never the token, never an exception. `code` says why it did not work:
+  // 'inactive', 'not_connected', 'invalid_name', 'offline', 'timeout', the cloud's own code
+  // ({ ok: false, error } of a database function, { code } of an Edge Function) or 'http_<status>'.
+  function answer(result, code = null) {
+    const data = result.json ?? null
+    // The ORYX convention: a database function refuses with HTTP 200 and { ok: false, error }.
+    const refused = Boolean(result.ok && data && typeof data === 'object' && !Array.isArray(data) && data.ok === false)
+    const ok = Boolean(result.ok) && !refused && !code
+    const why = code || (result.offline ? (result.timeout ? 'timeout' : 'offline')
+      : data?.error || data?.code || (refused ? 'error' : 'http_' + result.status))
+    return { ok, status: result.status || 0, data, code: ok ? null : String(why).slice(0, 60), message: ok ? null : result.message ?? null }
+  }
+
+  async function callAs(path, init, how) {
+    if (!active) return answer({ ok: false, status: 0 }, 'inactive')
+    if (!tokens()) return answer({ ok: false, status: 0 }, 'not_connected')
+    const result = await authorized(path, init, how)
+    // The refresh was refused (revoked in ORYX or expired): the player is a guest now.
+    if (!tokens()) return answer(result, 'not_connected')
+    // Disconnected in ORYX ("Trennen"): forget the connection here too, like at start.
+    if (result.json?.error === 'session_revoked') { forgetTokens(); setStatus('guest') }
+    return answer(result)
+  }
+
+  // A database function as the player, e.g. rpc('zenshin_uid_setzen', { p_spiel: 'genshin', p_uid }).
+  function callRpc(name, args = {}, { timeoutMs } = {}) {
+    if (!RPC_NAME.test(String(name))) return Promise.resolve(answer({ ok: false, status: 0 }, 'invalid_name'))
+    return callAs(`/rest/v1/rpc/${name}`, { method: 'POST', body: args ?? {}, timeoutMs })
+  }
+
+  // An Edge Function of this project as the player, e.g. invoke('zenshin-enka', { query: { spiel: 'genshin' } }).
+  function invoke(name, { query, body, method, timeoutMs } = {}) {
+    if (!FUNCTION_NAME.test(String(name))) return Promise.resolve(answer({ ok: false, status: 0 }, 'invalid_name'))
+    const search = new URLSearchParams()
+    for (const [key, value] of Object.entries(query || {})) if (value !== undefined && value !== null) search.append(key, String(value))
+    const tail = search.toString()
+    return callAs(`/functions/v1/${name}${tail ? '?' + tail : ''}`,
+      { method: method || (body === undefined ? 'GET' : 'POST'), body, timeoutMs }, { foreignStatus: true })
   }
 
   // ---- connecting ----------------------------------------------------------------------------------
@@ -978,7 +1033,7 @@ export function createOryx(options = {}) {
     }
     const api = {
       start() {
-        if (started || status === 'inactive') return
+        if (started || status === 'inactive' || !countPlaytime) return
         started = true
         if (visible()) since = env.now()
         env.setInterval(() => {
@@ -1137,6 +1192,8 @@ export function createOryx(options = {}) {
       return found ? { slot: slotName, code: found.code, text: reasonText(found.code), detail: found.detail, since: found.since } : null
     },
     ready, connect, disconnect, slot,
+    // Calls in the player's name (1.2.0). Never throw; resolve { ok, status, data, code, message }.
+    rpc: callRpc, invoke,
     flush: flushAll,
     onStatus(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     // Short notices for games that show them themselves (ui: false); the built-in one shows them anyway.

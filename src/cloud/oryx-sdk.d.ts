@@ -1,4 +1,4 @@
-// Types for oryx-sdk.js v1.1.1 (master copy: oryx-games/shared/oryx-sdk.d.ts). Copy unchanged next to oryx-sdk.js.
+// Types for oryx-sdk.js v1.2.0 (master copy: oryx-games/shared/oryx-sdk.d.ts). Copy unchanged next to oryx-sdk.js.
 
 export declare const ORYX_SDK_VERSION: string
 
@@ -105,8 +105,38 @@ export interface OryxOptions {
   requestTimeoutMs?: number
   /** First retry pause after a failed upload (default 15 s; doubles up to 5 min). */
   retryFirstMs?: number
+  /** false: count and report no play time (an app, not a game – Zenshin) (1.2.0). */
+  countPlaytime?: boolean
   /** Test hook: replace window, fetch, storage, clock … */
   env?: Record<string, unknown>
+}
+
+/**
+ * Answer of oryx.rpc() and oryx.invoke() (1.2.0). Never contains the token; the calls never throw.
+ * `code` (only when ok is false): 'inactive' (not on the real address), 'not_connected', 'invalid_name',
+ * 'offline', 'timeout', the cloud's own code – `error` of a database function's { ok: false, error },
+ * `code` of an Edge Function's error body – or 'http_<status>'.
+ */
+export interface OryxCallResult<T = unknown> {
+  /** HTTP 2xx and no { ok: false } from a database function. */
+  ok: boolean
+  /** HTTP status, 0 when nothing was answered (inactive, not connected, offline, timeout). */
+  status: number
+  /** The parsed JSON answer (also on errors), or null. */
+  data: T | null
+  code: string | null
+  /** Short technical message of the cloud (for diagnosis, not for players). */
+  message: string | null
+}
+
+export interface OryxInvokeOptions {
+  /** Query parameters (null/undefined are left out). */
+  query?: Record<string, string | number | boolean | null | undefined>
+  /** JSON body; with a body the default method is POST, without GET. */
+  body?: unknown
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  /** Default: requestTimeoutMs (8 s). */
+  timeoutMs?: number
 }
 
 export interface Oryx {
@@ -128,6 +158,17 @@ export interface Oryx {
   onStatus(listener: (status: OryxStatus) => void): () => void
   /** Short notices (failing, unreachable, offline, conflict, recovered) – for games with ui: false (1.1.0). */
   onNotice(listener: (notice: OryxNotice) => void): () => void
+  /**
+   * A database function (RPC) of the ORYX project as the connected player, e.g.
+   * rpc('zenshin_uid_setzen', { p_spiel: 'genshin', p_uid: '…' }). Name only (a-z, 0-9, _). (1.2.0)
+   */
+  rpc<T = unknown>(name: string, args?: Record<string, unknown>, options?: { timeoutMs?: number }): Promise<OryxCallResult<T>>
+  /**
+   * An Edge Function of the ORYX project as the connected player, e.g.
+   * invoke('zenshin-enka', { query: { spiel: 'genshin' } }). Name only (a-z, 0-9, _, -). Its own 5xx/429
+   * do not change `status`; a failed connection does ('offline'). (1.2.0)
+   */
+  invoke<T = unknown>(name: string, options?: OryxInvokeOptions): Promise<OryxCallResult<T>>
   /** One line for the game's menu, '' when inactive. */
   describe(): string
   /** Built-in texts: 'connect', 'disconnect', … */
