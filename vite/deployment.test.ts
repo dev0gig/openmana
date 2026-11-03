@@ -104,11 +104,10 @@ describe("vercel.json", () => {
   it("serves ORYX trust metadata as revalidated JSON with isolation", () => {
     expect(headersFor("/.well-known/assetlinks.json")).toMatchObject({ ...ISOLATION_HEADERS, "Content-Type": "application/json", "Cache-Control": "no-cache" })
     const links = JSON.parse(readFileSync(path.join(root, "public/.well-known/assetlinks.json"), "utf8"))
-    // Confirmed against ORYX ab3b8c7 and the existing signed 0.2.4 APK. The same
-    // ORYX key signs the old package and the new one (paket-migration step 13);
-    // the old entry stays until the old ORYX app is uninstalled.
+    // The ORYX key signs the app com.dev0gig.oryx (paket-migration step 13). The old
+    // entry net.tsnet.oryx was removed in feather-widgets-raus step 7.
     const oryxFingerprint = "EB:25:B0:E8:DD:00:04:BD:6A:BB:7F:C0:FF:52:DF:FE:B2:B4:8D:76:D2:27:F2:5F:D8:16:C1:94:91:46:3F:AA"
-    expect(links).toEqual(["net.tsnet.oryx", "com.dev0gig.oryx"].map((package_name) => ({
+    expect(links).toEqual(["com.dev0gig.oryx"].map((package_name) => ({
       relation: ["delegate_permission/common.handle_all_urls"],
       target: {
         namespace: "android_app",

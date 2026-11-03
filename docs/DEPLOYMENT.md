@@ -129,7 +129,7 @@ Deployment, kein Datenumbau:
 
 ## ORYX und Android
 
-OpenMana läuft auf Android nur in der gemeinsamen ORYX-App (`net.tsnet.oryx`,
+OpenMana läuft auf Android nur in der gemeinsamen ORYX-App (`com.dev0gig.oryx`,
 Trusted Web Activity). `public/.well-known/assetlinks.json` nennt deren
 Signatur; die Liste der vertrauten Adressen der ORYX-App entsteht aus
 `games.json` im Repo `dev0gig/oryx-games` (`node scripts/games.mjs`). Ändert
