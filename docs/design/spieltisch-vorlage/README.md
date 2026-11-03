@@ -6,10 +6,10 @@
 > §14 lists where it deliberately differs from this mockup. The mockup stays
 > in the repository as a reference only - change the table, not this folder.
 
-A static visual mockup of the redesigned game table, built from Patrick's
+A static visual mockup of the redesigned game table, built from the project owner's
 concept image (2026-10-10). No game logic: `vorlage.js` only draws two
 example scenes ("Konzept" and a crowded "Voller Tisch") on one of three
-table variants: `arkan.js` "Holztisch" (the default and Patrick's choice,
+table variants: `arkan.js` "Holztisch" (the default and the project owner's choice,
 2026-10-10: a plain wooden desk with one board set into it - carved frame,
 brass corners, leather surface, gold arcane circle) and, for comparison,
 `tischflaeche.js` astrolabium, matte, runen. Drawn props on the desk (books,
@@ -25,7 +25,7 @@ redesign prompts are written.
   `breit` (> 13:10, desktop, tablets turned).
 - Card pictures are Scryfall's (German printings), never cropped, blurred or
   colour-shifted. Forge's power/toughness and loyalty sit as a plaque on the
-  card's own printed box (bottom right, Patrick's decision 2026-10-10), never
+  card's own printed box (bottom right, project owner's decision 2026-10-10), never
   on the artist/copyright line; this changes the rule "nothing drawn over a
   card picture" in AGENTS.md for exactly that box and must be written there
   when the redesign is built. Pile size sits above the pile; marks are frames

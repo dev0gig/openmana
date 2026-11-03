@@ -207,7 +207,7 @@ production game after those steps have completed.
   also requests closure through Chrome's real native watcher at every card-view
   size and checks that focus returns without an action. This exercises the
   API, not a physical Android gesture. Physical check on the Fold inside
-  ORYX: Patrick.
+  ORYX: project owner.
 - The recorded games show at most one keyword per card (Reach, Haste,
   Deathtouch, Kicker {4}, Trample, Defender, Flashback {2}{R}); several
   keywords and a form OpenMana says only in general are a built presentation
