@@ -141,6 +141,7 @@ import { PROTOCOL_VERSION } from "../../engine/protocol/src/generated/constants.
 import { SCHEMA_VERSION } from "../../src/storage/generated/constants.ts"
 import { TABLE_LAYOUT_QUERIES, TABLE_LAYOUTS, tableLayoutOf, type TableLayout } from "../../src/game/table/table-layout.ts"
 import { ISOLATION_HEADERS } from "../../vite/isolation-headers.ts"
+import { graphicsArgs } from "../browser-args.ts"
 import { playDeck, type StoredDeck } from "./engine-decks.ts"
 import { battlefieldPoint, cardPoint, dragCard, playGame, readTable } from "../readiness/player.ts"
 
@@ -729,7 +730,7 @@ async function pwa(base: string, executablePath: string): Promise<void> {
   log("PWA manifest and installability")
   // Chrome does not judge installability in incognito contexts: use a real (temporary) profile.
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "openmana-e2e-profile-"))
-  const context = await chromium.launchPersistentContext(profile, { executablePath, headless: true, args: ["--no-sandbox", "--disable-gpu", NO_REAL_CLOUD] })
+  const context = await chromium.launchPersistentContext(profile, { executablePath, headless: true, args: ["--no-sandbox", ...graphicsArgs(), NO_REAL_CLOUD] })
   try {
     const page = context.pages()[0] ?? (await context.newPage())
     await page.goto(base, { waitUntil: "networkidle" })
@@ -1082,7 +1083,7 @@ async function localDataQuota(executablePath: string, base: string): Promise<voi
   const browser = await chromium.launch({
     executablePath,
     headless: true,
-    args: ["--no-sandbox", "--disable-gpu", "--disable-features=StaticStorageQuota,IncognitoStaticStorageQuota", NO_REAL_CLOUD],
+    args: ["--no-sandbox", ...graphicsArgs(), "--disable-features=StaticStorageQuota,IncognitoStaticStorageQuota", NO_REAL_CLOUD],
   })
   const context = await newContext(browser, VIEWPORTS[2]!)
   const page = await context.newPage()
@@ -9211,7 +9212,7 @@ function droppedPicture(error: string): boolean {
 
 /** Same browser configuration for application checks and each bounded table run. */
 function launchBrowser(executablePath: string): Promise<Browser> {
-  return chromium.launch({ executablePath, headless: true, args: ["--no-sandbox", "--disable-gpu", NO_REAL_CLOUD] })
+  return chromium.launch({ executablePath, headless: true, args: ["--no-sandbox", ...graphicsArgs(), NO_REAL_CLOUD] })
 }
 
 await main()

@@ -64,6 +64,7 @@ import { execFile } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { chromium, type BrowserContext, type CDPSession, type Page } from "playwright-core"
+import { graphicsArgs } from "../browser-args.ts"
 import { playGame, type PlayResult } from "./player.ts"
 
 // ── Arguments ──────────────────────────────────────────────────────────────
@@ -338,7 +339,7 @@ async function openProfile(viewport: GameSpec["viewport"], dir = profileDir): Pr
   return chromium.launchPersistentContext(dir, {
     executablePath,
     headless: true,
-    args: ["--no-sandbox", "--disable-gpu"],
+    args: ["--no-sandbox", ...graphicsArgs()],
     viewport: { width: viewport.width, height: viewport.height },
     hasTouch: viewport.touch,
     isMobile: viewport.touch,
@@ -587,7 +588,7 @@ async function portableReplay(page: Page, base: string, matchId: string): Promis
   const file = path.join(out, `replay-${matchId}.json`)
   await download.saveAs(file)
   const bytes = fs.statSync(file).size
-  const other = await chromium.launch({ executablePath, headless: true, args: ["--no-sandbox", "--disable-gpu"] })
+  const other = await chromium.launch({ executablePath, headless: true, args: ["--no-sandbox", ...graphicsArgs()] })
   try {
     const context = await other.newContext({ viewport: { width: 1440, height: 900 } })
     const fresh = await context.newPage()

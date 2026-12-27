@@ -14,6 +14,7 @@ import { chromium, type Page } from "playwright-core"
 import { build } from "vite"
 import { SCHEMA_VERSION } from "../../src/storage/generated/constants.ts"
 import { ISOLATION_HEADERS } from "../../vite/isolation-headers.ts"
+import { graphicsArgs } from "../browser-args.ts"
 
 const root = path.resolve(import.meta.dirname, "../..")
 const dist = path.join(root, "dist")
@@ -101,7 +102,7 @@ async function main() {
   const base = `http://127.0.0.1:${port}`
   const executablePath = process.env["OPENMANA_CHROME"] ?? chromium.executablePath()
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ompwa-"))
-  const context = await chromium.launchPersistentContext(profile, { executablePath, headless: true, viewport: { width: 1440, height: 900 }, args: ["--no-sandbox", "--disable-gpu", "--host-resolver-rules=MAP *.vercel.app 0.0.0.0"] })
+  const context = await chromium.launchPersistentContext(profile, { executablePath, headless: true, viewport: { width: 1440, height: 900 }, args: ["--no-sandbox", ...graphicsArgs(), "--host-resolver-rules=MAP *.vercel.app 0.0.0.0"] })
   // Observe actual worker replies without changing message contents or ports.
   await context.addInitScript(() => {
     const NativeChannel = window.MessageChannel

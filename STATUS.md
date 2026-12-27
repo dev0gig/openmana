@@ -442,6 +442,9 @@ The legacy local prompt workflow was removed upstream on 2026-09-28. The current
 
 Preserve sequential execution. Prompts 28 (locally verified web scope), 29 (full automated regression) and 30 (functional Anvil parity) are complete locally, not pushed; the publication hold through Prompt 31 remains. Prompt 28’s physical Android/ORYX Forge acceptance is explicitly deferred by the project owner until authorized publication; the concrete mandatory checklist is in `docs/implementation/28-oryx-web-android.md` and central Prompt 31. Desktop/touch emulation does not satisfy it. Conservative choice: origin-trust metadata stays network-only; return follows the current ORYX canonical origin `oryx.quest` without changing SDK/cloud origins or the OpenMana storage origin.
 
+Unit tests and the main browser checks run through Dropzone's test dispatcher, on a second machine when it is free and
+else on odin (2026-12-27, `AGENTS.md`, "Tests and checks through the dispatcher"). No change to the app.
+
 ## Maintenance
 Update this file only when the broad implementation state changes. Keep detailed prompt evidence, commit hashes, measurements and blockers in the central Dropzone task and implementation/research docs.
 

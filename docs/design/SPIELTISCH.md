@@ -1585,6 +1585,11 @@ only (`MOTION_PROPERTIES`, checked by `motion-plan.test.ts` and
   over a 22-turn Commander game, no motion is left running and no ghost
   remains; only the endless decoration runs (3 animations at every sample,
   never more).
+- These times are measured with **software drawing** (`--disable-gpu`, the
+  test browsers' default, `scripts/browser-args.ts`). A run that draws on a
+  graphics card (`PRUEF_GPU=1`) is not comparable with them; before and after
+  are compared on one machine, in one way of drawing, with nothing else
+  running (`AGENTS.md`, "Tests and checks through the dispatcher").
 
 ## 10. Where the code lives
 

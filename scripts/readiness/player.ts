@@ -93,6 +93,13 @@ export async function restingPoint(card: Locator): Promise<{ readonly x: number;
 }
 
 /**
+ * A thumb's next gesture comes this long after a drag. Headless Chrome sends no click for a tap that follows a touch drag
+ * within about 400 ms (measured on a plain page: 0 of 5 taps at 200 ms, 4 of 5 at 400 ms, 5 of 5 at 600 ms), so on a
+ * fast machine the next card's view never opened.
+ */
+const TAP_AFTER_DRAG_MS = 700
+
+/**
  * Drags a card of the player's hand onto the battlefield (prompt 46), as a thumb or the mouse does: pressed where it is
  * its own (cardPoint; covered whole: its resting place), up out of the hand, across to `to` (client coordinates) and let
  * go there - or, with `cancel`, taken back: released over the hand again ("hand"), Escape before releasing ("escape",
@@ -128,6 +135,7 @@ export async function dragCard(page: Page, card: Locator, to: { readonly x: numb
     } finally {
       await cdp.detach()
     }
+    await page.waitForTimeout(TAP_AFTER_DRAG_MS)
   } else {
     await page.mouse.move(start.x, start.y)
     await page.waitForTimeout(40)

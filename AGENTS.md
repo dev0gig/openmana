@@ -308,6 +308,40 @@ For relevant work this may include Forge/JVM/WASM differential tests, browser/Wo
 
 Complete games through the real table (Prompt 32, `docs/READINESS.md`): `node scripts/readiness/matches.ts --serve <built dist> --out <new dir>` plays several games with the readiness player (`scripts/readiness/player.ts`) - Arena import, IndexedDB, reopened browser, recording, replay, portable JSON. Run it after changes to the table, decisions, card interaction or the engine; a player action Forge refuses or that leaves the table unchanged fails. The post-deployment live check (`scripts/deploy/live-check.ts`) uses the same player and must cast a spell.
 
+## Tests and checks through the dispatcher (project owner, 2026-12-27)
+
+Run tests and browser checks through Dropzone's test dispatcher, from the repository (also from a worktree):
+
+```bash
+bash ~/repos/dropzone/workflow/tools/prueflauf/prueflauf.sh npm test
+OPENMANA_ENGINE_DIR=.artifacts/engine OPENMANA_CARDS_DIR=.artifacts/cards \
+  bash ~/repos/dropzone/workflow/tools/prueflauf/prueflauf.sh npm run test:e2e -- --no-build --table-only
+```
+
+It runs the command with the uncommitted working state on the second machine (Sleipnir) when it can, else on odin, and
+says where in its first and last `[prueflauf]` line; quote that line as evidence. Exit code 75 is no result. Which
+commands are connected is listed in Dropzone's `workflow/tools/prueflauf/repos/openmana.json`; everything else runs on
+odin by itself. Rules and switches (`PRUEFLAUF=odin|sleipnir`): the dispatcher's README.
+
+- **Connected, in exactly this form:** `npm test`, `npx vitest run …`; `npm run test:e2e -- --no-build` alone or with
+  `--table-only`, `--opponent-only`, `--starthand-only`, `--lands-only`, `--jumpstart-only` or `--report-only`;
+  `npm run test:oryx -- --no-build`; `npm run test:pwa -- --no-build`;
+  `node scripts/readiness/matches.ts --serve dist --out reports/<new name>`.
+- **Build on odin, then check.** `npm run build` runs on odin; the checks take `dist/` along. Build again after every
+  change, and give the build and the checks the same `OPENMANA_ENGINE_DIR`/`OPENMANA_CARDS_DIR` (the locked engine:
+  `.artifacts/`).
+- **Readiness games:** name a new `--out` folder every time; Sleipnir does not see earlier ones and would overwrite them.
+- **Stays on odin:** the build, `npm run check` as one command, `npm run test:regression` (pinned JVM toolchain and
+  engine build), the engine scripts, the `record-*` scripts, the live check, the other focused e2e modes, and the
+  measurement runs (`--cpu-throttle`, `--table-memory`, `--less-motion`).
+- **Drawing.** The test browsers' graphics switches live in one place, `scripts/browser-args.ts`. They draw in software
+  on both machines: the graphics card changed nothing in the run time (143 s against 147 s for the start-hand checks,
+  2026-12-27). `PRUEF_GPU=1` draws on the card.
+- **Compare on one machine.** Before/after comparisons and the time budgets (arrow drawing, table motion, long tasks,
+  `docs/design/SPIELTISCH.md` §9) are compared on the same machine (both runs with the same `PRUEFLAUF=`), drawing in
+  software, with nothing else running. A time budget that fails on a loaded machine says nothing about the change;
+  repeat it on an idle one, never raise it.
+
 ## Test split of the series openmana-spielfluss (project owner, 2026-10-12)
 For prompts 48-51 of this series only (Dropzone `fixed/serien/openmana-spielfluss.md`, `workflow/OPENMANA-SPIELFLUSS-2026-10-12.md`): each prompt runs the checks of what it changed - schema/generation, typecheck, lint where affected, the matching unit/component tests and real targeted JVM/Node/Chrome or browser cases - instead of the complete `npm run check`, the full engine suite, the regression and readiness runs these rules ask for after every UI/engine change. Those complete checks are not dropped: prompt 52 runs them once on the finished whole before anything is released. A focused engine run (`OPENMANA_FIXTURES=…`) and a local engine candidate (prompt 48: `engine/build/candidate-48`, its hashes in `docs/implementation/48-observation-contract.md`) are allowed for 49-51; no lock promotion, release or push before 52, and the full defaults and release gates stay as they are. **Fulfilled by prompt 52 (2026-10-14, `docs/implementation/52-spielfluss-gesamtabnahme.md`):** the complete pipeline locked the protocol-10 engine (`engine/build/publish-52h`, release `engine-p10-908fbcabd35e`); the candidate is superseded - build with the locked engine. From prompt 53 on the general verification rules apply again.
 
