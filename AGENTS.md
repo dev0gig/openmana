@@ -324,7 +324,8 @@ commands are connected is listed in Dropzone's `workflow/tools/prueflauf/repos/o
 odin by itself. Rules and switches (`PRUEFLAUF=odin|sleipnir`): the dispatcher's README.
 
 - **Connected, in exactly this form:** `npm test`, `npx vitest run …`; `npm run test:e2e -- --no-build` alone or with
-  `--table-only`, `--opponent-only`, `--starthand-only`, `--lands-only`, `--jumpstart-only` or `--report-only`;
+  `--table-only`, `--opponent-only`, `--starthand-only`, `--lands-only`, `--jumpstart-only`, `--report-only` or
+  `--responsive-only`;
   `npm run test:oryx -- --no-build`; `npm run test:pwa -- --no-build`;
   `node scripts/readiness/matches.ts --serve dist --out reports/<new name>`.
 - **Build on odin, then check.** `npm run build` runs on odin; the checks take `dist/` along. Build again after every
